@@ -1,0 +1,1306 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BMW M5 Traffic Game</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: radial-gradient(circle at 20% 0%, #1f2937, #030712 50%, #020617 100%);
+        font-family: Inter, Arial, sans-serif;
+        color: #e5e7eb;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+      }
+
+      .app {
+        width: 100%;
+        max-width: 460px;
+      }
+
+      .screen {
+        display: none;
+      }
+
+      .screen.active {
+        display: block;
+      }
+
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+
+      .panel {
+        border: 1px solid #334155;
+        background: rgba(15, 23, 42, 0.75);
+        border-radius: 14px;
+        padding: 18px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 12px;
+      }
+
+      .menu-title {
+        font-size: 34px;
+        letter-spacing: 0.08em;
+      }
+
+      .menu-sub {
+        color: #93c5fd;
+        font-size: 13px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      button {
+        border: 1px solid #475569;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 10px;
+        padding: 11px 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:hover {
+        background: #1e293b;
+      }
+
+      .primary {
+        border-color: #0ea5e9;
+        background: #082f49;
+      }
+
+      .primary:hover {
+        background: #0c4a6e;
+      }
+
+      .car-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 12px;
+      }
+
+      .car-row.active {
+        border-color: #22d3ee;
+        background: rgba(8, 47, 73, 0.42);
+      }
+
+      .badge {
+        font-size: 12px;
+        color: #a5f3fc;
+      }
+
+      .road-wrap {
+        margin-top: 10px;
+        position: relative;
+        width: 420px;
+        max-width: 100%;
+      }
+
+      canvas {
+        width: 100%;
+        height: auto;
+        border: 1px solid #374151;
+        background: #0b1220;
+        display: block;
+      }
+
+      .hud {
+        display: grid;
+        gap: 8px;
+      }
+
+      .hud-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+      }
+
+      .hud-value {
+        font-size: 20px;
+        font-weight: 700;
+        color: #67e8f9;
+      }
+
+      .bar {
+        height: 10px;
+        border-radius: 999px;
+        background: #1f2937;
+        overflow: hidden;
+      }
+
+      .bar > div {
+        width: 0;
+        height: 100%;
+        background: #22d3ee;
+        transition: width 120ms linear;
+      }
+
+      .controls {
+        margin-top: 10px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .gear-row {
+        margin-top: 8px;
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 6px;
+      }
+
+      .gear-btn {
+        padding: 8px 4px;
+        font-size: 13px;
+      }
+
+      .gear-btn.active {
+        border-color: #22d3ee;
+        color: #22d3ee;
+      }
+
+      .hint {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #94a3b8;
+      }
+
+      .overlay {
+        position: absolute;
+        inset: 0;
+        display: none;
+        place-items: center;
+        background: rgba(0, 0, 0, 0.58);
+        text-align: center;
+        padding: 14px;
+      }
+
+      .overlay.show {
+        display: grid;
+      }
+
+      .signal {
+        display: inline-flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .lamp {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: 1px solid #475569;
+        background: #0b1220;
+      }
+
+      .lamp.on {
+        background: #facc15;
+        border-color: #facc15;
+        box-shadow: 0 0 12px rgba(250, 204, 21, 0.7);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <section id="menuScreen" class="screen active panel stack">
+        <p class="menu-sub">Street Project</p>
+        <h1 class="menu-title">BMW M5 Traffic</h1>
+        <p>3 seritte trafikte ak, vites degistir, sinyal kullan ve araci kontrol et.</p>
+        <button id="startGameBtn" class="primary">Oyuna Basla</button>
+        <button id="openGarageBtn">Garaj</button>
+      </section>
+
+      <section id="garageScreen" class="screen panel stack">
+        <h2>Garaj</h2>
+        <p>Arac sec:</p>
+        <div id="bmwRow" class="car-row active">
+          <div>
+            <strong>BMW M5</strong>
+            <p style="font-size: 13px; color: #94a3b8">F90 Performance Sedan</p>
+          </div>
+          <button id="selectBmwBtn">Sec</button>
+        </div>
+        <div id="egeaRow" class="car-row">
+          <div>
+            <strong>Fiat Egea 1.3 Multijet Urban Plus</strong>
+            <p style="font-size: 13px; color: #94a3b8">Ekonomik dizel sedan</p>
+          </div>
+          <button id="selectEgeaBtn">Sec</button>
+        </div>
+        <button id="closeGarageBtn">Menuye Don</button>
+      </section>
+
+      <section id="gameScreen" class="screen">
+        <div class="panel hud">
+          <div class="hud-top">
+            <div>
+              <div style="font-size: 12px; color: #93c5fd">Arac</div>
+              <div class="hud-value" id="carNameText">BMW M5</div>
+            </div>
+            <div style="text-align: right">
+              <div style="font-size: 12px; color: #94a3b8">Vites / Hiz</div>
+              <div class="hud-value" id="gearSpeedText">1 / 0 km/h</div>
+            </div>
+          </div>
+
+          <div class="hud-top">
+            <div>RPM: <strong id="rpmText">900</strong></div>
+            <div class="signal">
+              <span style="font-size: 12px">Sinyal</span>
+              <div id="leftLamp" class="lamp"></div>
+              <div id="rightLamp" class="lamp"></div>
+            </div>
+          </div>
+
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px">
+              <span>Nitro</span>
+              <span id="nitroText">0%</span>
+            </div>
+            <div class="bar"><div id="nitroBar"></div></div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1">
+            <span id="scoreText">Skor: 0</span>
+            <span id="highScoreText">Rekor: 0</span>
+          </div>
+        </div>
+
+        <div class="road-wrap">
+          <canvas id="gameCanvas" width="420" height="720"></canvas>
+          <div id="pauseOverlay" class="overlay">
+            <div>
+              <h2>Duraklatildi</h2>
+              <p>Devam icin ESC</p>
+            </div>
+          </div>
+          <div id="gameOverOverlay" class="overlay">
+            <div>
+              <h2 style="color: #fb7185">Kaza yaptin</h2>
+              <p id="gameOverText">Skor: 0</p>
+              <button id="retryBtn" class="primary" style="margin-top: 10px">Tekrar Oyna</button>
+              <button id="backMenuBtn" style="margin-top: 8px">Menu</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="leftBtn">Sol</button>
+          <button id="rightBtn">Sag</button>
+          <button id="signalLeftBtn">Sinyal L</button>
+          <button id="signalRightBtn">Sinyal R</button>
+          <button id="nitroBtn" class="primary">Nitro</button>
+          <button id="selectorBtn">Selektor</button>
+          <button id="headlightBtn">Far: Kapali</button>
+          <button id="soundBtn">Ses: Acik</button>
+          <button id="pauseBtn">Duraklat</button>
+          <button id="menuBtn">Menu</button>
+        </div>
+
+        <div class="gear-row" id="gearRow"></div>
+        <p class="hint">Klavye: A/D veya Ok serit, W gaz, S fren, 1-6 ve R vites, Q/E sinyal (ikisi birden olur), F selektor, I far, Shift nitro, ESC duraklat.</p>
+      </section>
+    </main>
+
+    <script>
+      const WIDTH = 420;
+      const HEIGHT = 720;
+      const ROAD_LEFT = 60;
+      const ROAD_RIGHT = WIDTH - 60;
+      const ROAD_WIDTH = ROAD_RIGHT - ROAD_LEFT;
+      const LANE_COUNT = 3;
+      const LANE_WIDTH = ROAD_WIDTH / LANE_COUNT;
+      const PLAYER_Y = HEIGHT - 170;
+      const PLAYER_W = 72;
+      const PLAYER_H = 136;
+      const HIGH_SCORE_KEY = "bmw-m5-traffic-high-score";
+      const TRAFFIC_GAP = 138;
+      const BMW_EXHAUST_SAMPLE_URL = "./ssstik.io_1785658544536.mp3";
+
+      const GEARS = ["R", "1", "2", "3", "4", "5", "6"];
+      const CARS = {
+        bmw: {
+          name: "BMW M5",
+          badge: "M5",
+          playerColor: "#06b6d4",
+          bodyType: "sport",
+        },
+        egea: {
+          name: "Fiat Egea 1.3 Multijet Urban Plus",
+          badge: "EGEA",
+          playerColor: "#22c55e",
+          bodyType: "sedan",
+        },
+      };
+
+      const GEAR_RULES = {
+        R: { min: 0, max: 35, accel: 85 },
+        1: { min: 0, max: 20, accel: 155 },
+        2: { min: 20, max: 40, accel: 135 },
+        3: { min: 40, max: 60, accel: 115 },
+        4: { min: 60, max: 80, accel: 96 },
+        5: { min: 80, max: 100, accel: 82 },
+        6: { min: 100, max: 200, accel: 68 },
+      };
+
+      const menuScreen = document.getElementById("menuScreen");
+      const garageScreen = document.getElementById("garageScreen");
+      const gameScreen = document.getElementById("gameScreen");
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+      const gearSpeedText = document.getElementById("gearSpeedText");
+      const carNameText = document.getElementById("carNameText");
+      const rpmText = document.getElementById("rpmText");
+      const nitroBar = document.getElementById("nitroBar");
+      const nitroText = document.getElementById("nitroText");
+      const scoreText = document.getElementById("scoreText");
+      const highScoreText = document.getElementById("highScoreText");
+      const leftLamp = document.getElementById("leftLamp");
+      const rightLamp = document.getElementById("rightLamp");
+      const headlightBtn = document.getElementById("headlightBtn");
+      const soundBtn = document.getElementById("soundBtn");
+      const pauseOverlay = document.getElementById("pauseOverlay");
+      const gameOverOverlay = document.getElementById("gameOverOverlay");
+      const gameOverText = document.getElementById("gameOverText");
+      const gearRow = document.getElementById("gearRow");
+      const bmwRow = document.getElementById("bmwRow");
+      const egeaRow = document.getElementById("egeaRow");
+
+      const state = {
+        running: false,
+        paused: false,
+        gameOver: false,
+        lane: 1,
+        visualLane: 1,
+        speed: 0,
+        rpm: 900,
+        gear: "1",
+        selectedCar: "bmw",
+        nitro: 30,
+        nitroActive: false,
+        signalLeft: false,
+        signalRight: false,
+        signalBlinkTimer: 0,
+        signalVisible: false,
+        headlightsOn: false,
+        score: 0,
+        highScore: Number(localStorage.getItem(HIGH_SCORE_KEY) || 0),
+        distance: 0,
+        laneLineOffset: 0,
+        selectorFlashTimer: 0,
+        obstacles: [],
+        spawnTimer: 0,
+        exhaustPulseTimer: 0,
+        soundOn: true,
+        throttle: false,
+        brake: false,
+      };
+
+      let frameId = 0;
+      let lastTime = 0;
+      let obstacleId = 1;
+      let audioCtx = null;
+      let engineOsc = null;
+      let engineGain = null;
+      let engineSubOsc = null;
+      let engineSubGain = null;
+      let bmwExhaustAudio = null;
+      let bmwSampleReady = false;
+
+      function laneCenter(laneIndex) {
+        return ROAD_LEFT + laneIndex * LANE_WIDTH + LANE_WIDTH / 2;
+      }
+
+      function showScreen(screen) {
+        for (const el of [menuScreen, garageScreen, gameScreen]) {
+          el.classList.remove("active");
+        }
+        screen.classList.add("active");
+      }
+
+      function buildGearButtons() {
+        for (const gear of GEARS) {
+          const btn = document.createElement("button");
+          btn.className = "gear-btn";
+          btn.textContent = gear;
+          btn.dataset.gear = gear;
+          btn.addEventListener("click", () => setGear(gear));
+          gearRow.appendChild(btn);
+        }
+      }
+
+      function updateCarSelectionUI() {
+        bmwRow.classList.toggle("active", state.selectedCar === "bmw");
+        egeaRow.classList.toggle("active", state.selectedCar === "egea");
+        carNameText.textContent = CARS[state.selectedCar].name;
+      }
+
+      function setCar(carKey) {
+        if (!CARS[carKey]) return;
+        state.selectedCar = carKey;
+        updateCarSelectionUI();
+
+        if (state.selectedCar !== "bmw" && bmwExhaustAudio) {
+          bmwExhaustAudio.pause();
+          bmwExhaustAudio.currentTime = 0;
+        }
+
+        if (state.selectedCar === "bmw" && state.running) {
+          playBmwExhaustSample();
+        }
+      }
+
+      function updateGearButtons() {
+        for (const btn of gearRow.querySelectorAll("button")) {
+          btn.classList.toggle("active", btn.dataset.gear === state.gear);
+        }
+      }
+
+      function canShiftToGear(nextGear) {
+        if (nextGear === "R") {
+          return state.speed <= 5;
+        }
+
+        if (state.speed < -2) {
+          return false;
+        }
+
+        const kmh = Math.max(0, Math.abs(state.speed));
+        const range = GEAR_RULES[nextGear];
+        return kmh >= range.min && kmh <= range.max;
+      }
+
+      function setGear(gear) {
+        if (!GEARS.includes(gear)) return;
+        if (!canShiftToGear(gear)) return;
+        if (state.gear !== gear) {
+          state.gear = gear;
+          playShiftPop();
+          updateGearButtons();
+        }
+      }
+
+      function startGame() {
+        state.running = true;
+        state.paused = false;
+        state.gameOver = false;
+        state.lane = 1;
+        state.visualLane = 1;
+        state.speed = 0;
+        state.rpm = 900;
+        state.gear = "1";
+        state.nitro = 35;
+        state.nitroActive = false;
+        state.signalLeft = false;
+        state.signalRight = false;
+        state.signalBlinkTimer = 0;
+        state.signalVisible = false;
+        state.headlightsOn = false;
+        state.score = 0;
+        state.distance = 0;
+        state.laneLineOffset = 0;
+        state.selectorFlashTimer = 0;
+        state.obstacles = [];
+        state.spawnTimer = 0;
+        state.exhaustPulseTimer = 0;
+        state.throttle = false;
+        state.brake = false;
+        obstacleId = 1;
+        pauseOverlay.classList.remove("show");
+        gameOverOverlay.classList.remove("show");
+        updateGearButtons();
+        startEngineAudio();
+      }
+
+      function endGame() {
+        state.running = false;
+        state.gameOver = true;
+        state.nitroActive = false;
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          localStorage.setItem(HIGH_SCORE_KEY, String(state.highScore));
+        }
+        gameOverText.textContent = `Skor: ${state.score} | Rekor: ${state.highScore}`;
+        gameOverOverlay.classList.add("show");
+        playCrashSound();
+      }
+
+      function togglePause() {
+        if (!state.running || state.gameOver) return;
+        state.paused = !state.paused;
+        pauseOverlay.classList.toggle("show", state.paused);
+      }
+
+      function moveLane(dir) {
+        if (!state.running || state.paused || state.gameOver) return;
+        const next = Math.max(0, Math.min(2, state.lane + dir));
+        state.lane = next;
+      }
+
+      function toggleSignal(side) {
+        if (side === "left") {
+          state.signalLeft = !state.signalLeft;
+        }
+        if (side === "right") {
+          state.signalRight = !state.signalRight;
+        }
+
+        state.signalBlinkTimer = 0;
+        state.signalVisible = state.signalLeft || state.signalRight;
+      }
+
+      function toggleHeadlights() {
+        state.headlightsOn = !state.headlightsOn;
+      }
+
+      function activateNitro() {
+        if (!state.running || state.paused || state.gameOver) return;
+        if (state.nitro < 15) return;
+        state.nitroActive = true;
+      }
+
+      function laneOccupied(lane, y, minGap, ignoreId = -1) {
+        for (const other of state.obstacles) {
+          if (other.id === ignoreId) continue;
+          if (Math.abs(other.visualLane - lane) > 0.42 && Math.abs(other.targetLane - lane) > 0.01) continue;
+          if (Math.abs(other.y - y) < minGap) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function startAiLaneChange(car, targetLane) {
+        if (targetLane < 0 || targetLane > 2) return false;
+        if (Math.abs(car.targetLane - targetLane) < 0.01) return false;
+        if (laneOccupied(targetLane, car.y, TRAFFIC_GAP, car.id)) return false;
+
+        car.targetLane = targetLane;
+        car.signalSide = targetLane > car.lane ? "right" : "left";
+        car.signalVisible = true;
+        car.signalTimer = 0;
+        return true;
+      }
+
+      function triggerSelector() {
+        if (!state.running || state.paused || state.gameOver) return;
+        state.selectorFlashTimer = 0.12;
+        playBurst(520, 240, 0.05, "triangle", 0.02);
+
+        const aheadCars = state.obstacles
+          .filter((car) => Math.abs(car.targetLane - state.lane) < 0.01 && car.y < PLAYER_Y - 4)
+          .sort((a, b) => b.y - a.y);
+
+        if (aheadCars.length === 0) return;
+        const frontCar = aheadCars[0];
+        const preferences = [frontCar.lane - 1, frontCar.lane + 1].sort(() => Math.random() - 0.5);
+
+        for (const lane of preferences) {
+          if (lane < 0 || lane > 2) continue;
+          if (startAiLaneChange(frontCar, lane)) {
+            frontCar.speed += 18;
+            return;
+          }
+        }
+      }
+
+      function updateSignal(dt) {
+        if (!state.signalLeft && !state.signalRight) {
+          state.signalVisible = false;
+          return;
+        }
+        state.signalBlinkTimer += dt;
+        if (state.signalBlinkTimer >= 0.28) {
+          state.signalBlinkTimer = 0;
+          state.signalVisible = !state.signalVisible;
+        }
+      }
+
+      function updateAiSignalsAndLanes(dt) {
+        for (const car of state.obstacles) {
+          if (car.signalSide) {
+            car.signalTimer += dt;
+            if (car.signalTimer >= 0.28) {
+              car.signalTimer = 0;
+              car.signalVisible = !car.signalVisible;
+            }
+          }
+
+          car.visualLane += (car.targetLane - car.visualLane) * Math.min(1, dt * 7.5);
+
+          if (Math.abs(car.visualLane - car.targetLane) < 0.02) {
+            car.visualLane = car.targetLane;
+            car.lane = car.targetLane;
+            car.signalSide = null;
+            car.signalVisible = false;
+          }
+        }
+      }
+
+      function updateDriving(dt) {
+        const activeGear = GEAR_RULES[state.gear];
+        const topSpeed = activeGear.max;
+        const accel = activeGear.accel;
+        const drag = state.gear === "R" ? 145 : 108;
+        const nitroAccelBonus = state.nitroActive ? 170 : 0;
+        const finalAccel = accel + nitroAccelBonus;
+
+        if (state.gear === "R") {
+          if (state.throttle) {
+            state.speed -= finalAccel * dt;
+          } else {
+            state.speed += drag * dt;
+          }
+          if (state.brake) {
+            state.speed += 220 * dt;
+          }
+          state.speed = Math.max(-topSpeed, Math.min(0, state.speed));
+        } else {
+          if (state.throttle) {
+            state.speed += finalAccel * dt;
+          } else {
+            state.speed -= drag * dt;
+          }
+          if (state.brake) {
+            state.speed -= 255 * dt;
+          }
+          state.speed = Math.max(0, Math.min(topSpeed, state.speed));
+        }
+
+        if (state.nitroActive && state.speed > 0) {
+          state.speed = Math.min(topSpeed, state.speed + 190 * dt);
+          state.nitro = Math.max(0, state.nitro - 45 * dt);
+          if (state.nitro <= 0) {
+            state.nitroActive = false;
+          }
+        } else {
+          state.nitro = Math.min(100, state.nitro + 14 * dt);
+        }
+
+        state.visualLane += (state.lane - state.visualLane) * Math.min(1, dt * 12);
+
+        const rpmFactor = Math.abs(state.speed) / Math.max(1, topSpeed);
+        state.rpm = Math.round(900 + rpmFactor * 5600 + (state.throttle ? 450 : 0));
+      }
+
+      function spawnObstacle() {
+        const spawnY = -220;
+        const availableLanes = [0, 1, 2].filter((lane) => !laneOccupied(lane, spawnY, 170));
+
+        if (availableLanes.length === 0) {
+          return;
+        }
+
+        const lane = availableLanes[Math.floor(Math.random() * availableLanes.length)];
+        state.obstacles.push({
+          id: obstacleId++,
+          lane,
+          targetLane: lane,
+          visualLane: lane,
+          signalSide: null,
+          signalTimer: 0,
+          signalVisible: false,
+          y: spawnY,
+          speed: 50 + Math.random() * 95,
+          color: ["#f97316", "#22c55e", "#3b82f6", "#eab308", "#ef4444"][Math.floor(Math.random() * 5)],
+        });
+      }
+
+      function resolveTrafficStacking() {
+        const minGap = TRAFFIC_GAP;
+
+        for (let lane = 0; lane < 3; lane += 1) {
+          const carsInLane = state.obstacles
+            .filter((car) => Math.round(car.targetLane) === lane)
+            .sort((a, b) => a.y - b.y);
+
+          for (let i = 1; i < carsInLane.length; i += 1) {
+            const frontCar = carsInLane[i - 1];
+            const rearCar = carsInLane[i];
+            if (rearCar.y - frontCar.y < minGap) {
+              rearCar.y = frontCar.y + minGap;
+              rearCar.speed = Math.min(rearCar.speed, frontCar.speed + 4);
+            }
+          }
+        }
+
+        // Extra pass for cars that are mid lane-change to prevent visual overlap.
+        for (let i = 0; i < state.obstacles.length; i += 1) {
+          for (let j = i + 1; j < state.obstacles.length; j += 1) {
+            const a = state.obstacles[i];
+            const b = state.obstacles[j];
+            if (Math.abs(a.visualLane - b.visualLane) < 0.36) {
+              const gap = b.y - a.y;
+              if (Math.abs(gap) < minGap) {
+                if (gap >= 0) {
+                  b.y = a.y + minGap;
+                } else {
+                  a.y = b.y + minGap;
+                }
+              }
+            }
+          }
+        }
+      }
+
+      function updateTraffic(dt) {
+        if (state.speed > 10) {
+          state.spawnTimer += dt;
+          const spawnEvery = Math.max(0.48, 1.5 - state.speed / 180);
+          if (state.spawnTimer > spawnEvery) {
+            state.spawnTimer = 0;
+            spawnObstacle();
+          }
+        }
+
+        const flow = state.speed * 2.4;
+        for (const car of state.obstacles) {
+          car.y += (flow - car.speed) * dt;
+        }
+
+        updateAiSignalsAndLanes(dt);
+
+        resolveTrafficStacking();
+
+        state.obstacles = state.obstacles.filter((car) => car.y < HEIGHT + 180 && car.y > -260);
+      }
+
+      function detectCollision() {
+        const playerX = laneCenter(state.visualLane);
+        const px = playerX - PLAYER_W / 2;
+        const py = PLAYER_Y;
+
+        for (const car of state.obstacles) {
+          const cx = laneCenter(car.visualLane) - PLAYER_W / 2;
+          const cy = car.y;
+          if (cx < px + PLAYER_W - 10 && cx + PLAYER_W > px + 10 && cy < py + PLAYER_H - 12 && cy + PLAYER_H > py + 12) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function updateGame(dt) {
+        if (!state.running || state.paused || state.gameOver) return;
+
+        updateSignal(dt);
+        updateDriving(dt);
+        updateTraffic(dt);
+
+        state.distance += Math.max(0, state.speed) * dt;
+        state.laneLineOffset += state.speed * dt * 2.4;
+        state.score = Math.floor(state.distance * 1.8);
+        state.selectorFlashTimer = Math.max(0, state.selectorFlashTimer - dt);
+
+        updateExhaustAudio(dt);
+
+        if (detectCollision()) {
+          endGame();
+        }
+      }
+
+      function drawBackground() {
+        const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
+        sky.addColorStop(0, "#0f172a");
+        sky.addColorStop(1, "#020617");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        ctx.fillStyle = "#0b1220";
+        ctx.fillRect(0, 110, WIDTH, HEIGHT);
+      }
+
+      function drawRoad() {
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(ROAD_LEFT, 0, ROAD_WIDTH, HEIGHT);
+
+        ctx.fillStyle = "#1f2937";
+        ctx.fillRect(ROAD_LEFT - 24, 0, 24, HEIGHT);
+        ctx.fillRect(ROAD_RIGHT, 0, 24, HEIGHT);
+
+        for (let i = 1; i < LANE_COUNT; i += 1) {
+          const x = ROAD_LEFT + i * LANE_WIDTH - 2;
+          for (let y = -80 + (state.laneLineOffset % 80); y < HEIGHT; y += 80) {
+            ctx.fillStyle = "rgba(255,255,255,0.75)";
+            ctx.fillRect(x, y, 4, 42);
+          }
+        }
+      }
+
+      function drawCarModel(
+        x,
+        y,
+        color,
+        isPlayer,
+        badgeText,
+        bodyType = "sport",
+        signalLeftOn = false,
+        signalRightOn = false,
+      ) {
+        const w = PLAYER_W;
+        const h = PLAYER_H;
+        const roofWidth = bodyType === "sedan" ? w - 28 : w - 32;
+        const roofX = bodyType === "sedan" ? x + 14 : x + 16;
+
+        if (isPlayer && state.nitroActive && state.speed > 20) {
+          ctx.fillStyle = "rgba(56,189,248,0.3)";
+          ctx.fillRect(x + 22, y + h - 6, 12, 22);
+          ctx.fillRect(x + w - 34, y + h - 6, 12, 22);
+        }
+
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "rgba(0,0,0,0.55)";
+        ctx.lineWidth = 2;
+
+        ctx.beginPath();
+        ctx.roundRect(x + 6, y, w - 12, h, 12);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillRect(x + 20, y + 12, w - 40, 16);
+
+        if (isPlayer && state.selectorFlashTimer > 0) {
+          ctx.fillStyle = `rgba(250,204,21,${0.4 + state.selectorFlashTimer * 3})`;
+          ctx.fillRect(x + 10, y + 10, 10, 8);
+          ctx.fillRect(x + w - 20, y + 10, 10, 8);
+        }
+
+        ctx.fillStyle = "#0b1220";
+        ctx.fillRect(x + 26, y + 42, 9, 18);
+        ctx.fillRect(x + w - 35, y + 42, 9, 18);
+
+        ctx.fillStyle = "rgba(15,23,42,0.85)";
+        ctx.fillRect(roofX, y + 33, roofWidth, 28);
+
+        ctx.fillStyle = "#111827";
+        ctx.fillRect(x + 7, y + 82, w - 14, 26);
+
+        if (badgeText) {
+          ctx.fillStyle = "#e5e7eb";
+          ctx.font = "bold 12px Arial";
+          ctx.textAlign = "center";
+          ctx.fillText(badgeText, x + w / 2, y + 98);
+        }
+
+        if (signalLeftOn || signalRightOn) {
+          ctx.fillStyle = "#facc15";
+          if (signalLeftOn) {
+            ctx.fillRect(x + 2, y + 76, 5, 14);
+          }
+          if (signalRightOn) {
+            ctx.fillRect(x + w - 7, y + 76, 5, 14);
+          }
+        }
+      }
+
+      function drawHeadlights() {
+        if (!state.headlightsOn) return;
+
+        const px = laneCenter(state.visualLane);
+        const beamTopY = Math.max(0, PLAYER_Y - 290);
+
+        const leftBeam = ctx.createLinearGradient(px - 28, PLAYER_Y + 8, px - 52, beamTopY);
+        leftBeam.addColorStop(0, "rgba(255,255,190,0.28)");
+        leftBeam.addColorStop(1, "rgba(255,255,190,0)");
+        ctx.fillStyle = leftBeam;
+        ctx.beginPath();
+        ctx.moveTo(px - 20, PLAYER_Y + 12);
+        ctx.lineTo(px - 48, beamTopY);
+        ctx.lineTo(px - 6, beamTopY);
+        ctx.closePath();
+        ctx.fill();
+
+        const rightBeam = ctx.createLinearGradient(px + 28, PLAYER_Y + 8, px + 52, beamTopY);
+        rightBeam.addColorStop(0, "rgba(255,255,190,0.28)");
+        rightBeam.addColorStop(1, "rgba(255,255,190,0)");
+        ctx.fillStyle = rightBeam;
+        ctx.beginPath();
+        ctx.moveTo(px + 20, PLAYER_Y + 12);
+        ctx.lineTo(px + 48, beamTopY);
+        ctx.lineTo(px + 6, beamTopY);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawTraffic() {
+        for (const car of state.obstacles) {
+          const x = laneCenter(car.visualLane) - PLAYER_W / 2;
+          drawCarModel(x, car.y, car.color, false, "", "sedan", car.signalVisible && car.signalSide === "left", car.signalVisible && car.signalSide === "right");
+        }
+      }
+
+      function drawPlayer() {
+        const x = laneCenter(state.visualLane) - PLAYER_W / 2;
+        const selected = CARS[state.selectedCar];
+        drawCarModel(
+          x,
+          PLAYER_Y,
+          selected.playerColor,
+          true,
+          selected.badge,
+          selected.bodyType,
+          state.signalVisible && state.signalLeft,
+          state.signalVisible && state.signalRight,
+        );
+      }
+
+      function drawFrame() {
+        drawBackground();
+        drawRoad();
+        drawHeadlights();
+        drawTraffic();
+        drawPlayer();
+      }
+
+      function updateHud() {
+        const kmh = Math.round(Math.abs(state.speed));
+        gearSpeedText.textContent = `${state.gear} / ${kmh} km/h`;
+        rpmText.textContent = String(state.rpm);
+        nitroBar.style.width = `${state.nitro}%`;
+        nitroBar.style.background = state.nitroActive ? "#f472b6" : "#22d3ee";
+        nitroText.textContent = `${Math.round(state.nitro)}%`;
+        scoreText.textContent = `Skor: ${state.score}`;
+        highScoreText.textContent = `Rekor: ${state.highScore}`;
+
+        leftLamp.classList.toggle("on", state.signalLeft && state.signalVisible);
+        rightLamp.classList.toggle("on", state.signalRight && state.signalVisible);
+        headlightBtn.textContent = `Far: ${state.headlightsOn ? "Acik" : "Kapali"}`;
+      }
+
+      function gameLoop(time) {
+        if (!lastTime) lastTime = time;
+        const dt = Math.min((time - lastTime) / 1000, 0.04);
+        lastTime = time;
+
+        updateGame(dt);
+        updateEngineAudio();
+        drawFrame();
+        updateHud();
+        frameId = requestAnimationFrame(gameLoop);
+      }
+
+      function ensureAudio() {
+        if (audioCtx) return;
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        audioCtx = new Context();
+      }
+
+      function ensureBmwExhaustSample() {
+        if (bmwExhaustAudio) {
+          return;
+        }
+
+        bmwExhaustAudio = new Audio(BMW_EXHAUST_SAMPLE_URL);
+        bmwExhaustAudio.loop = true;
+        bmwExhaustAudio.preload = "auto";
+        bmwExhaustAudio.volume = 0;
+        bmwExhaustAudio.addEventListener("canplaythrough", () => {
+          bmwSampleReady = true;
+        });
+        bmwExhaustAudio.addEventListener("error", () => {
+          bmwSampleReady = false;
+        });
+      }
+
+      function playBmwExhaustSample() {
+        if (!state.soundOn || !state.running || state.selectedCar !== "bmw") {
+          return;
+        }
+
+        ensureBmwExhaustSample();
+        if (!bmwExhaustAudio) {
+          return;
+        }
+
+        bmwExhaustAudio.play().catch(() => {
+          bmwSampleReady = false;
+        });
+      }
+
+      function startEngineAudio() {
+        if (!state.soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        if (engineOsc) return;
+
+        engineOsc = audioCtx.createOscillator();
+        engineGain = audioCtx.createGain();
+        engineSubOsc = audioCtx.createOscillator();
+        engineSubGain = audioCtx.createGain();
+        engineOsc.type = "sawtooth";
+        engineSubOsc.type = "triangle";
+        engineGain.gain.value = 0.02;
+        engineSubGain.gain.value = 0.0001;
+        engineOsc.connect(engineGain);
+        engineSubOsc.connect(engineSubGain);
+        engineGain.connect(audioCtx.destination);
+        engineSubGain.connect(audioCtx.destination);
+        engineOsc.start();
+        engineSubOsc.start();
+        playBmwExhaustSample();
+      }
+
+      function stopEngineAudio() {
+        if (engineOsc) {
+          engineOsc.stop();
+          engineOsc.disconnect();
+          engineOsc = null;
+        }
+        if (engineSubOsc) {
+          engineSubOsc.stop();
+          engineSubOsc.disconnect();
+          engineSubOsc = null;
+        }
+        if (engineGain) {
+          engineGain.disconnect();
+          engineGain = null;
+        }
+        if (engineSubGain) {
+          engineSubGain.disconnect();
+          engineSubGain = null;
+        }
+
+        if (bmwExhaustAudio) {
+          bmwExhaustAudio.pause();
+          bmwExhaustAudio.currentTime = 0;
+        }
+      }
+
+      function updateEngineAudio() {
+        if (!engineOsc || !engineGain || !engineSubOsc || !engineSubGain) return;
+        if (!state.soundOn || !state.running || state.paused || state.gameOver) {
+          engineGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+          engineSubGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.08);
+          return;
+        }
+
+        const isEgea = state.selectedCar === "egea";
+        const isBmwWithSample = state.selectedCar === "bmw" && bmwExhaustAudio && bmwSampleReady;
+        const baseFreq = isEgea ? 24 + state.rpm / 65 : 34 + state.rpm / 45;
+        const jitter = isEgea ? Math.sin(performance.now() / 28) * 6 : Math.sin(performance.now() / 90) * 1.6;
+        const gainLevel = isEgea
+          ? 0.014 + Math.min(0.045, Math.abs(state.speed) / 640)
+          : 0.012 + Math.min(0.05, Math.abs(state.speed) / 520);
+
+        engineOsc.type = isEgea ? "triangle" : "sawtooth";
+        engineSubOsc.type = isEgea ? "square" : "triangle";
+        engineOsc.frequency.setTargetAtTime(baseFreq + jitter, audioCtx.currentTime, 0.04);
+        engineSubOsc.frequency.setTargetAtTime(Math.max(12, baseFreq * (isEgea ? 0.48 : 0.62)), audioCtx.currentTime, 0.05);
+        engineGain.gain.setTargetAtTime(isBmwWithSample ? gainLevel * 0.33 : gainLevel, audioCtx.currentTime, 0.05);
+        engineSubGain.gain.setTargetAtTime(
+          isBmwWithSample ? gainLevel * 0.14 : isEgea ? gainLevel * 0.7 : gainLevel * 0.32,
+          audioCtx.currentTime,
+          0.06,
+        );
+
+        if (bmwExhaustAudio) {
+          if (state.selectedCar === "bmw" && state.soundOn && state.running && !state.paused && !state.gameOver) {
+            if (bmwExhaustAudio.paused) {
+              bmwExhaustAudio.play().catch(() => {
+                bmwSampleReady = false;
+              });
+            }
+            const bmwVolume = 0.12 + Math.min(0.45, Math.abs(state.speed) / 280);
+            bmwExhaustAudio.volume = bmwSampleReady ? bmwVolume : 0;
+          } else {
+            bmwExhaustAudio.volume = 0;
+            bmwExhaustAudio.pause();
+          }
+        }
+      }
+
+      function updateExhaustAudio(dt) {
+        if (!state.soundOn || !audioCtx || !state.running || state.paused || state.gameOver) {
+          return;
+        }
+
+        if (state.selectedCar !== "egea") {
+          return;
+        }
+
+        state.exhaustPulseTimer += dt;
+        const speedFactor = Math.max(0, state.speed / 120);
+        const pulseEvery = Math.max(0.08, 0.2 - speedFactor * 0.1);
+
+        if (state.throttle && state.speed > 6 && state.exhaustPulseTimer >= pulseEvery) {
+          state.exhaustPulseTimer = 0;
+          const from = 95 + speedFactor * 48;
+          const to = 72 + speedFactor * 38;
+          playBurst(from, to, 0.06, "square", 0.02 + speedFactor * 0.012);
+        }
+      }
+
+      function playBurst(from, to, duration, type, volume) {
+        if (!state.soundOn) return;
+        ensureAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(from, now);
+        osc.frequency.exponentialRampToValueAtTime(Math.max(50, to), now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      }
+
+      function playShiftPop() {
+        const isEgea = state.selectedCar === "egea";
+        playBurst(isEgea ? 140 : 180, isEgea ? 360 : 520, 0.08, isEgea ? "triangle" : "square", 0.03);
+        playBurst(isEgea ? 190 : 260, isEgea ? 130 : 180, 0.07, "sawtooth", 0.02);
+      }
+
+      function playCrashSound() {
+        playBurst(220, 70, 0.35, "sawtooth", 0.08);
+      }
+
+      document.getElementById("startGameBtn").addEventListener("click", () => {
+        showScreen(gameScreen);
+        startGame();
+      });
+
+      document.getElementById("openGarageBtn").addEventListener("click", () => showScreen(garageScreen));
+      document.getElementById("selectBmwBtn").addEventListener("click", () => setCar("bmw"));
+      document.getElementById("selectEgeaBtn").addEventListener("click", () => setCar("egea"));
+      document.getElementById("closeGarageBtn").addEventListener("click", () => showScreen(menuScreen));
+      document.getElementById("retryBtn").addEventListener("click", () => startGame());
+      document.getElementById("backMenuBtn").addEventListener("click", () => {
+        state.running = false;
+        state.paused = false;
+        state.gameOver = false;
+        pauseOverlay.classList.remove("show");
+        gameOverOverlay.classList.remove("show");
+        showScreen(menuScreen);
+      });
+
+      document.getElementById("menuBtn").addEventListener("click", () => {
+        state.running = false;
+        state.paused = false;
+        state.gameOver = false;
+        pauseOverlay.classList.remove("show");
+        gameOverOverlay.classList.remove("show");
+        showScreen(menuScreen);
+      });
+
+      document.getElementById("leftBtn").addEventListener("click", () => moveLane(-1));
+      document.getElementById("rightBtn").addEventListener("click", () => moveLane(1));
+      document.getElementById("signalLeftBtn").addEventListener("click", () => toggleSignal("left"));
+      document.getElementById("signalRightBtn").addEventListener("click", () => toggleSignal("right"));
+      document.getElementById("nitroBtn").addEventListener("click", () => activateNitro());
+      document.getElementById("selectorBtn").addEventListener("click", () => triggerSelector());
+      document.getElementById("headlightBtn").addEventListener("click", () => toggleHeadlights());
+      document.getElementById("pauseBtn").addEventListener("click", () => togglePause());
+
+      soundBtn.addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        soundBtn.textContent = `Ses: ${state.soundOn ? "Acik" : "Kapali"}`;
+        if (state.soundOn && state.running) {
+          startEngineAudio();
+        }
+        if (!state.soundOn) {
+          stopEngineAudio();
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        const key = e.key.toLowerCase();
+        if (e.key === "Escape") {
+          e.preventDefault();
+          togglePause();
+          return;
+        }
+
+        if (key === "a" || e.key === "ArrowLeft") {
+          e.preventDefault();
+          moveLane(-1);
+        }
+        if (key === "d" || e.key === "ArrowRight") {
+          e.preventDefault();
+          moveLane(1);
+        }
+        if (key === "q") {
+          e.preventDefault();
+          toggleSignal("left");
+        }
+        if (key === "e") {
+          e.preventDefault();
+          toggleSignal("right");
+        }
+        if (key === "shift") {
+          e.preventDefault();
+          activateNitro();
+        }
+        if (key === "f") {
+          e.preventDefault();
+          triggerSelector();
+        }
+        if (key === "i") {
+          e.preventDefault();
+          toggleHeadlights();
+        }
+        if (key === "w" || e.key === "ArrowUp") {
+          e.preventDefault();
+          state.throttle = true;
+        }
+        if (key === "s" || e.key === "ArrowDown") {
+          e.preventDefault();
+          state.brake = true;
+        }
+
+        if (["1", "2", "3", "4", "5", "6", "r"].includes(key)) {
+          e.preventDefault();
+          setGear(key === "r" ? "R" : key);
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        const key = e.key.toLowerCase();
+        if (key === "w" || e.key === "ArrowUp") {
+          state.throttle = false;
+        }
+        if (key === "s" || e.key === "ArrowDown") {
+          state.brake = false;
+        }
+      });
+
+      buildGearButtons();
+      updateGearButtons();
+      updateCarSelectionUI();
+      updateHud();
+      drawFrame();
+      frameId = requestAnimationFrame(gameLoop);
+    </script>
+  </body>
+</html>
